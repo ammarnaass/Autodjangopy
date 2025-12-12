@@ -1,0 +1,112 @@
+{% extends 'news_aggregator/base.html' %}
+
+{% block title %}لوحة التحكم - موقع الأخبار التقنية{% endblock %}
+
+{% block content %}
+<h2 style="margin-bottom: 30px;">📊 لوحة التحكم</h2>
+
+<div class="stats">
+    <div class="stat-card">
+        <h3>{{ stats.total_articles }}</h3>
+        <p>إجمالي المقالات</p>
+    </div>
+    <div class="stat-card" style="background: linear-gradient(135deg, #3498db 0%, #2980b9 100%);">
+        <h3>{{ stats.fetched }}</h3>
+        <p>في انتظار إعادة الصياغة</p>
+    </div>
+    <div class="stat-card" style="background: linear-gradient(135deg, #9b59b6 0%, #8e44ad 100%);">
+        <h3>{{ stats.rewritten }}</h3>
+        <p>في انتظار النشر</p>
+    </div>
+    <div class="stat-card" style="background: linear-gradient(135deg, #27ae60 0%, #229954 100%);">
+        <h3>{{ stats.published }}</h3>
+        <p>منشور على Blogger</p>
+    </div>
+    <div class="stat-card" style="background: linear-gradient(135deg, #e74c3c 0%, #c0392b 100%);">
+        <h3>{{ stats.failed }}</h3>
+        <p>فشل</p>
+    </div>
+    <div class="stat-card" style="background: linear-gradient(135deg, #f39c12 0%, #d68910 100%);">
+        <h3>{{ stats.active_sources }}</h3>
+        <p>مصادر مفعّلة</p>
+    </div>
+</div>
+
+<div style="background: white; padding: 20px; border-radius: 10px; margin-bottom: 20px; box-shadow: 0 2px 10px rgba(0,0,0,0.1);">
+    <h3 style="margin-bottom: 15px;">🚀 تشغيل Pipeline</h3>
+    <p style="margin-bottom: 15px; color: #666;">تشغيل عملية جلب، إعادة صياغة، ونشر المقالات تلقائياً</p>
+    <button class="btn" onclick="runPipeline()" id="pipelineBtn">▶️ تشغيل Pipeline الآن</button>
+    <div id="pipelineResult" style="margin-top: 15px;"></div>
+</div>
+
+<div style="background: white; padding: 20px; border-radius: 10px; margin-bottom: 20px; box-shadow: 0 2px 10px rgba(0,0,0,0.1);">
+    <h3 style="margin-bottom: 15px;">📰 أحدث المقالات</h3>
+    {% for article in recent_articles %}
+        <div style="padding: 10px; margin: 10px 0; border-right: 4px solid #667eea; background: #f8f9fa; border-radius: 5px;">
+            <strong>{{ article.title|truncatewords:10 }}</strong>
+            <span class="badge badge-{{ article.status }}">{{ article.get_status_display }}</span>
+            <br>
+            <small style="color: #666;">{{ article.source.name }} - {{ article.created_at|date:"Y-m-d H:i" }}</small>
+        </div>
+    {% endfor %}
+</div>
+
+<div style="background: white; padding: 20px; border-radius: 10px; box-shadow: 0 2px 10px rgba(0,0,0,0.1);">
+    <h3 style="margin-bottom: 15px;">📝 آخر العمليات</h3>
+    {% for log in recent_logs %}
+        <div style="padding: 10px; margin: 10px 0; background: {% if log.is_error %}#fee;{% else %}#f8f9fa;{% endif %} border-radius: 5px;">
+            <strong>{{ log.get_log_type_display }}</strong> - {{ log.message|truncatewords:15 }}
+            <br>
+            <small style="color: #666;">{{ log.created_at|date:"Y-m-d H:i:s" }}</small>
+        </div>
+    {% endfor %}
+</div>
+
+<script>
+function runPipeline() {
+    const btn = document.getElementById('pipelineBtn');
+    const result = document.getElementById('pipelineResult');
+    
+    btn.disabled = true;
+    btn.textContent = '⏳ جاري التشغيل...';
+    result.innerHTML = '<p style="color: #f39c12;">⏳ جاري تشغيل Pipeline، يرجى الانتظار...</p>';
+    
+    fetch('{% url "run_pipeline_ajax" %}', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+            'X-CSRFToken': '{{ csrf_token }}'
+        },
+        body: JSON.stringify({
+            rewrite_limit: 10,
+            publish_limit: 5
+        })
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            result.innerHTML = `
+                <div style="background: #d4edda; padding: 15px; border-radius: 5px; color: #155724;">
+                    <h4>✅ ${data.message}</h4>
+                    <ul style="margin-top: 10px;">
+                        <li>📥 تم جلب: ${data.result.fetched} مقالة</li>
+                        <li>⏭️ تم تخطي: ${data.result.skipped} مقالة</li>
+                        <li>✍️ تمت إعادة الصياغة: ${data.result.rewritten} مقالة</li>
+                        <li>📤 تم النشر: ${data.result.published} مقالة</li>
+                    </ul>
+                </div>
+            `;
+        } else {
+            result.innerHTML = `<p style="color: #e74c3c;">❌ ${data.message}</p>`;
+        }
+        btn.disabled = false;
+        btn.textContent = '▶️ تشغيل Pipeline الآن';
+    })
+    .catch(error => {
+        result.innerHTML = `<p style="color: #e74c3c;">❌ حدث خطأ: ${error}</p>`;
+        btn.disabled = false;
+        btn.textContent = '▶️ تشغيل Pipeline الآن';
+    });
+}
+</script>
+{% endblock %}

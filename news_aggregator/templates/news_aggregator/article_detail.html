@@ -1,0 +1,74 @@
+{% extends 'news_aggregator/base.html' %}
+
+{% block title %}{{ article.title }} - موقع الأخبار التقنية{% endblock %}
+
+{% block content %}
+<div style="margin-bottom: 20px;">
+    <a href="{% url 'article_list' %}" class="btn">← العودة للقائمة</a>
+</div>
+
+<div class="article-card" style="background: #f8f9fa;">
+    <h2 style="color: #333; margin-bottom: 20px;">{{ article.title }}</h2>
+    
+    <div class="meta" style="margin-bottom: 20px;">
+        <span class="badge badge-{{ article.status }}">{{ article.get_status_display }}</span>
+        <span>📌 المصدر: {{ article.source.name }}</span>
+        <span>📅 {{ article.created_at|date:"Y-m-d H:i" }}</span>
+        {% if article.author %}
+            <span>✍️ الكاتب: {{ article.author }}</span>
+        {% endif %}
+    </div>
+    
+    {% if article.image_url %}
+        <img src="{{ article.image_url }}" alt="{{ article.title }}" style="width: 100%; max-width: 600px; border-radius: 10px; margin-bottom: 20px;">
+    {% endif %}
+    
+    <div style="background: white; padding: 20px; border-radius: 10px; margin-bottom: 20px;">
+        <h3 style="color: #667eea; margin-bottom: 10px;">📄 المحتوى الأصلي</h3>
+        <p style="line-height: 1.8; white-space: pre-wrap;">{{ article.original_content }}</p>
+    </div>
+    
+    {% if article.rewritten_content %}
+        <div style="background: white; padding: 20px; border-radius: 10px; margin-bottom: 20px; border: 2px solid #27ae60;">
+            <h3 style="color: #27ae60; margin-bottom: 10px;">✨ المحتوى المعاد صياغته</h3>
+            {% if article.rewritten_title %}
+                <h4 style="color: #333; margin-bottom: 15px;">{{ article.rewritten_title }}</h4>
+            {% endif %}
+            <div style="line-height: 1.8;">
+                {% if article.rewritten_html %}
+                    {{ article.rewritten_html|safe }}
+                {% else %}
+                    <p style="white-space: pre-wrap;">{{ article.rewritten_content }}</p>
+                {% endif %}
+            </div>
+        </div>
+    {% endif %}
+    
+    <div style="background: white; padding: 20px; border-radius: 10px; margin-bottom: 20px;">
+        <h3 style="color: #667eea; margin-bottom: 10px;">📊 معلومات النشر</h3>
+        <p><strong>الرابط الأصلي:</strong> <a href="{{ article.original_url }}" target="_blank">{{ article.original_url }}</a></p>
+        {% if article.blogger_post_url %}
+            <p><strong>رابط Blogger:</strong> <a href="{{ article.blogger_post_url }}" target="_blank">{{ article.blogger_post_url }}</a></p>
+            <p><strong>معرف المنشور:</strong> {{ article.blogger_post_id }}</p>
+        {% endif %}
+        <p><strong>محاولات الجلب:</strong> {{ article.fetch_attempts }}</p>
+        <p><strong>محاولات إعادة الصياغة:</strong> {{ article.rewrite_attempts }}</p>
+        <p><strong>محاولات النشر:</strong> {{ article.publish_attempts }}</p>
+        {% if article.error_message %}
+            <p style="color: #e74c3c;"><strong>رسالة الخطأ:</strong> {{ article.error_message }}</p>
+        {% endif %}
+    </div>
+    
+    {% if logs %}
+        <div style="background: white; padding: 20px; border-radius: 10px;">
+            <h3 style="color: #667eea; margin-bottom: 10px;">📝 سجل العمليات</h3>
+            {% for log in logs %}
+                <div style="padding: 10px; margin: 10px 0; background: {% if log.is_error %}#fee;{% else %}#efe;{% endif %} border-radius: 5px;">
+                    <strong>{{ log.get_log_type_display }}</strong> - {{ log.message }}<br>
+                    <small style="color: #666;">{{ log.created_at|date:"Y-m-d H:i:s" }}</small>
+                </div>
+            {% endfor %}
+        </div>
+    {% endif %}
+</div>
+{% endblock %}

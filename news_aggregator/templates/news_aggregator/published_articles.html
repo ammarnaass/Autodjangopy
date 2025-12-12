@@ -1,0 +1,36 @@
+{% extends 'news_aggregator/base.html' %}
+
+{% block title %}المقالات المنشورة - موقع الأخبار التقنية{% endblock %}
+
+{% block content %}
+<h2 style="margin-bottom: 20px;">✅ المقالات المنشورة على Blogger</h2>
+
+{% if articles %}
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 20px;">
+        {% for article in articles %}
+            <div class="article-card">
+                {% if article.image_url %}
+                    <img src="{{ article.image_url }}" alt="{{ article.rewritten_title }}" style="width: 100%; height: 200px; object-fit: cover; border-radius: 10px; margin-bottom: 15px;">
+                {% endif %}
+                <h3>{{ article.rewritten_title|default:article.title }}</h3>
+                <div class="meta">
+                    <span>📌 {{ article.source.name }}</span>
+                    <span>📅 {{ article.created_at|date:"Y-m-d" }}</span>
+                </div>
+                <p style="color: #666; margin: 10px 0;">
+                    {{ article.rewritten_content|default:article.original_content|truncatewords:20 }}
+                </p>
+                <div style="margin-top: 15px;">
+                    <a href="{{ article.blogger_post_url }}" target="_blank" class="btn" style="background: #27ae60;">🔗 عرض على Blogger</a>
+                    <a href="{% url 'article_detail' article.pk %}" class="btn">التفاصيل</a>
+                </div>
+            </div>
+        {% endfor %}
+    </div>
+{% else %}
+    <div style="text-align: center; padding: 50px; color: #999;">
+        <h3>📭 لا توجد مقالات منشورة بعد</h3>
+        <p>ابدأ بنشر المقالات من لوحة التحكم</p>
+    </div>
+{% endif %}
+{% endblock %}
