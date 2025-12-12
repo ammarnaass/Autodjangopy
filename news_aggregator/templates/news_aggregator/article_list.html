@@ -1,0 +1,41 @@
+{% extends 'news_aggregator/base.html' %}
+
+{% block title %}قائمة المقالات - موقع الأخبار التقنية{% endblock %}
+
+{% block content %}
+<h2 style="margin-bottom: 20px;">📚 قائمة المقالات</h2>
+
+<div style="margin-bottom: 20px;">
+    <a href="?status=all" class="btn {% if current_status == 'all' %}active{% endif %}">الكل</a>
+    {% for status_code, status_name in statuses %}
+        <a href="?status={{ status_code }}" class="btn {% if current_status == status_code %}active{% endif %}">{{ status_name }}</a>
+    {% endfor %}
+</div>
+
+{% if articles %}
+    {% for article in articles %}
+        <div class="article-card">
+            <h3>{{ article.title }}</h3>
+            <div class="meta">
+                <span class="badge badge-{{ article.status }}">{{ article.get_status_display }}</span>
+                <span>📌 المصدر: {{ article.source.name }}</span>
+                <span>📅 {{ article.created_at|date:"Y-m-d H:i" }}</span>
+            </div>
+            <p style="color: #666; margin: 10px 0;">
+                {{ article.original_content|truncatewords:30 }}
+            </p>
+            <div>
+                <a href="{% url 'article_detail' article.pk %}" class="btn">عرض التفاصيل</a>
+                {% if article.blogger_post_url %}
+                    <a href="{{ article.blogger_post_url }}" target="_blank" class="btn" style="background: #27ae60;">🔗 عرض على Blogger</a>
+                {% endif %}
+            </div>
+        </div>
+    {% endfor %}
+{% else %}
+    <div style="text-align: center; padding: 50px; color: #999;">
+        <h3>📭 لا توجد مقالات بعد</h3>
+        <p>ابدأ بجلب المقالات من لوحة التحكم</p>
+    </div>
+{% endif %}
+{% endblock %}
